@@ -685,7 +685,8 @@ const LENS = 11;
 export function initDither(canvas, src) {
   if (!canvas) return () => {};
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cols = Number(canvas.dataset.cols) || 150;
+  const wantCols = Number(canvas.dataset.cols) || 150;
+  let cols = wantCols, cell = 1;
   const ctx = canvas.getContext("2d");
   const img = new Image();
   let rows = 0, gray = null, off = null, octx = null;
@@ -702,6 +703,11 @@ export function initDither(canvas, src) {
   }
 
   function prepare() {
+    // every dot is a whole number of pixels wide, or the browser's rounding
+    // makes some columns fatter than others; the grid gives a little to fit
+    const width = canvas.parentElement?.clientWidth || wantCols;
+    cell = Math.max(2, Math.round(width / wantCols));
+    cols = Math.ceil(width / cell);
     rows = Math.max(1, Math.round(cols * (img.naturalHeight / img.naturalWidth)));
     const s = document.createElement("canvas");
     s.width = cols; s.height = rows;
@@ -718,7 +724,8 @@ export function initDither(canvas, src) {
     off.width = cols; off.height = rows;
     octx = off.getContext("2d");
     canvas.width = cols; canvas.height = rows;
-    canvas.style.aspectRatio = cols + " / " + rows;
+    canvas.style.width = cols * cell + "px";
+    canvas.style.height = rows * cell + "px";
     ctx.imageSmoothingEnabled = false;
   }
 
@@ -776,7 +783,9 @@ export function initDither(canvas, src) {
     if (!gray) return;
     const r = canvas.getBoundingClientRect();
     const vh = window.innerHeight || 1;
-    const p = Math.max(0, Math.min(1, (vh - r.top) / (vh * 0.62)));
+    // a phone has no room to scroll the strip that far up, so it resolves sooner
+    const span = window.innerWidth <= 760 ? 0.25 : 0.62;
+    const p = Math.max(0, Math.min(1, (vh - r.top) / (vh * span)));
     if (Math.abs(p - lastP) < 0.004) return;
     lastP = p;
     bias = -1 + p;
@@ -806,6 +815,15 @@ export function initDither(canvas, src) {
     host?.addEventListener("pointerleave", onLeave);
   }
 
+  let lastWidth = host?.clientWidth;
+  const onResize = () => {
+    if (!gray || host?.clientWidth === lastWidth) return;
+    lastWidth = host?.clientWidth;
+    prepare();
+    render();
+  };
+  window.addEventListener("resize", onResize);
+
   const scheme = window.matchMedia("(prefers-color-scheme: dark)");
   const onScheme = () => render();
   if (scheme.addEventListener) scheme.addEventListener("change", onScheme);
@@ -816,6 +834,7 @@ export function initDither(canvas, src) {
     cancelAnimationFrame(follow);
     host?.removeEventListener("pointermove", onMove);
     host?.removeEventListener("pointerleave", onLeave);
+    window.removeEventListener("resize", onResize);
     if (scheme.removeEventListener) scheme.removeEventListener("change", onScheme);
   };
 }

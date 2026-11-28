@@ -829,11 +829,16 @@ export default function Sheet() {
           </div>
           </div>
         </div>
-        <div className="sheet-foot">
-          <a href="mailto:hansonq888@gmail.com">hansonq888@gmail.com</a>
-          <a href="https://github.com/hansonq888" target="_blank" rel="noreferrer">github.com/hansonq888</a>
-          <a href="https://www.linkedin.com/in/hanson-q/" target="_blank" rel="noreferrer">linkedin</a>
-        </div>
+        <footer className="sheet-foot">
+          <a className="foot-mail" href="mailto:hansonq888@gmail.com">hansonq888@gmail.com</a>
+          <div className="foot-row">
+            <div className="foot-links">
+              <a href="https://github.com/hansonq888" target="_blank" rel="noreferrer">GitHub</a>
+              <a href="https://www.linkedin.com/in/hanson-q/" target="_blank" rel="noreferrer">LinkedIn</a>
+            </div>
+            <span>Hanson Qin 2026</span>
+          </div>
+        </footer>
       </section>
     </div>
   );
